@@ -1,0 +1,237 @@
+# Carbon Atlas - Decentralized Carbon Emissions Registry (DCER)
+
+A blockchain-based system built on Stacks for transparent tracking, verification, and offsetting of carbon emissions at individual and organizational levels.
+
+## Overview
+Carbon Atlas enables immutable record-keeping of environmental impact with verifiable carbon offset mechanisms and a multi-tier verification system. The smart contract provides a decentralized platform for monitoring and managing carbon footprints across individuals and organizations.
+
+## Features
+### Individual Carbon Tracking
+- **Emission Recording**: Log carbon emissions across multiple categories
+- **Carbon Offsetting**: Register carbon offset activities to reduce net footprint
+- **Footprint Summary**: View cumulative emissions and offsets
+- **Historical Records**: Access complete emission entry history
+
+### Corporate Emissions Management
+- **Organization Registration**: Register corporate entities with workforce data
+- **Emission Reporting**: Submit organizational emission reports
+- **Per-Employee Metrics**: Calculate emissions per employee
+- **Workforce Updates**: Update employee counts as organizations grow
+
+### Verification System
+- **Authorized Verifiers**: Multi-tier verification system with authorized validators
+- **Entry Verification**: Verifiers can validate emission entries
+- **Verification Status**: Track which entries have been verified and by whom
+
+### Global Analytics
+- **Platform Statistics**: View total emissions and offsets across all users
+- **Category Tracking**: Monitor emissions by category (transportation, energy, food, waste, manufacturing)
+- **Net Emissions**: Calculate global net emissions after offsets
+
+## Emission Categories
+
+The contract supports five predefined emission categories:
+
+1. **Transportation** - Vehicle travel, flights, commuting
+2. **Energy** - Electricity, heating, cooling
+3. **Food** - Food production and consumption
+4. **Waste** - Waste generation and disposal
+5. **Manufacturing** - Industrial production emissions
+
+## Smart Contract Functions
+### Read-Only Functions (Query)
+
+#### Individual User Data
+- `get-individual-footprint-summary(user-principal)` - Get user's emission summary
+- `get-user-net-carbon-footprint(user-principal)` - Calculate net footprint (emissions - offsets)
+- `retrieve-emission-entry(emitter-principal, entry-id)` - Get specific emission entry
+- `get-total-entries-for-user(user-principal)` - Get count of user's entries
+- `check-verifier-authorization(potential-verifier)` - Check if principal is authorized verifier
+
+#### Global Statistics
+- `get-platform-total-emissions()` - Get total platform emissions
+- `get-platform-total-offsets()` - Get total platform offsets
+- `calculate-global-net-emissions()` - Calculate global net emissions
+- `get-emissions-by-category(category-name)` - Get emissions for specific category
+- `is-platform-operational()` - Check if platform is active
+
+#### Corporate Data
+- `get-corporate-emission-data(organization-principal)` - Get organization's profile
+- `calculate-per-employee-emissions(organization-principal)` - Calculate per-employee emissions
+- `get-offset-history(user-principal, offset-id)` - Get specific offset transaction
+- `get-user-total-offsets(user-principal)` - Get count of user's offsets
+
+### Public Functions (Transactions)
+
+#### Emission Recording
+```clarity
+(record-carbon-emission 
+  (emission-amount uint)
+  (category string-ascii)
+  (description string-ascii))
+```
+Records a new carbon emission entry. Returns the entry ID.
+
+**Parameters:**
+- `emission-amount`: Amount of CO2 emissions (minimum 1 unit)
+- `category`: One of the five predefined categories
+- `description`: Description of the emission source (max 100 characters)
+
+#### Carbon Offsetting
+```clarity
+(register-carbon-offset 
+  (offset-amount uint)
+  (offset-description string-ascii))
+```
+Registers a carbon offset to reduce net footprint. Returns the offset ID.
+
+**Parameters:**
+- `offset-amount`: Amount to offset (must not exceed current net emissions)
+- `offset-description`: Description of offset method (max 50 characters)
+
+#### Verification
+```clarity
+(verify-emission-entry 
+  (emitter-principal principal)
+  (entry-id uint))
+```
+Verifies an emission entry (verifiers only).
+
+```clarity
+(authorize-verifier (new-verifier principal))
+```
+Grants verifier status (administrator only).
+
+```clarity
+(revoke-verifier-authorization (verifier-to-remove principal))
+```
+Revokes verifier status (administrator only).
+
+#### Corporate Management
+```clarity
+(register-corporate-entity (initial-workforce-size uint))
+```
+Registers an organization with initial employee count.
+
+```clarity
+(submit-corporate-emission-report (reported-emission-amount uint))
+```
+Submits organizational emissions report.
+
+```clarity
+(update-workforce-size (new-employee-count uint))
+```
+Updates organization's workforce size.
+
+#### Administration
+```clarity
+(toggle-platform-status)
+```
+Toggles platform active/inactive status (administrator only).
+
+## Error Codes
+| Code | Constant | Description |
+|------|----------|-------------|
+| u100 | ERR-UNAUTHORIZED-ACCESS | Unauthorized access attempt |
+| u101 | ERR-OWNER-ONLY-OPERATION | Operation restricted to contract owner |
+| u102 | ERR-RECORD-NOT-FOUND | Requested record does not exist |
+| u103 | ERR-DUPLICATE-ENTRY | Duplicate entry detected |
+| u104 | ERR-INVALID-EMISSION-AMOUNT | Invalid emission amount |
+| u105 | ERR-INVALID-OFFSET-AMOUNT | Invalid offset amount |
+| u106 | ERR-INSUFFICIENT-EMISSIONS-FOR-OFFSET | Offset exceeds current emissions |
+| u107 | ERR-INVALID-EMPLOYEE-COUNT | Invalid employee count |
+| u108 | ERR-ORGANIZATION-NOT-REGISTERED | Organization not found |
+| u109 | ERR-ORGANIZATION-ALREADY-EXISTS | Organization already registered |
+| u110 | ERR-NOT-A-VERIFIER | User is not an authorized verifier |
+| u111 | ERR-INVALID-CATEGORY | Invalid emission category |
+| u112 | ERR-INVALID-DESCRIPTION | Invalid description format |
+| u113 | ERR-INVALID-PRINCIPAL | Invalid principal address |
+
+## Data Structures
+### Individual Carbon Footprint
+```clarity
+{
+  cumulative-emissions: uint,
+  cumulative-offsets: uint,
+  last-activity-block: uint,
+  registration-block: uint
+}
+```
+
+### Emission Entry
+```clarity
+{
+  emission-quantity: uint,
+  emission-classification: string-ascii,
+  entry-description: string-ascii,
+  recorded-at-block: uint,
+  verification-status: bool,
+  verifier-principal: optional principal
+}
+```
+
+### Corporate Profile
+```clarity
+{
+  total-organizational-emissions: uint,
+  workforce-size: uint,
+  registration-timestamp: uint,
+  last-report-timestamp: uint,
+  verification-tier: uint
+}
+```
+
+### Offset Transaction
+```clarity
+{
+  offset-amount: uint,
+  offset-timestamp: uint,
+  offset-method: string-ascii
+}
+```
+## Usage Examples
+### Individual User - Recording Emissions
+
+```clarity
+;; Record a car trip emission
+(contract-call? .carbon-atlas record-carbon-emission 
+  u50 
+  "transportation" 
+  "Daily commute - 25 miles")
+
+;; Record home energy usage
+(contract-call? .carbon-atlas record-carbon-emission 
+  u100 
+  "energy" 
+  "Monthly electricity bill")
+```
+
+### Individual User - Offsetting Carbon
+
+```clarity
+;; Register tree planting offset
+(contract-call? .carbon-atlas register-carbon-offset 
+  u30 
+  "Planted 10 trees in local park")
+```
+
+### Corporate Entity - Registration and Reporting
+
+```clarity
+;; Register organization
+(contract-call? .carbon-atlas register-corporate-entity u150)
+
+;; Submit quarterly emissions report
+(contract-call? .carbon-atlas submit-corporate-emission-report u5000)
+
+;; Update workforce
+(contract-call? .carbon-atlas update-workforce-size u175)
+```
+
+### Verifier - Verifying Entries
+```clarity
+;; Verify an emission entry
+(contract-call? .carbon-atlas verify-emission-entry 
+  'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM 
+  u1)
+```
